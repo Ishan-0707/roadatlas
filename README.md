@@ -171,7 +171,7 @@ All six members share end-to-end engineering responsibilities (frontend, backend
 | Member | Primary Module |
 | :--- | :--- |
 | **Vinayak** | Road Intelligence Dashboard & Analytics |
-| **Ishan** | User & Report Management |
+| **Ishan** | Core Platform Engineering & Report Lifecycle |
 | **Ayushi** | AI Damage Detection & Analysis |
 | **Ansh** | Geospatial Mapping & Road Networks |
 | **Astha** | Crowd Intelligence & Validation |

@@ -283,8 +283,8 @@ roadatlas/
 │       │   ├── ui/                  # Shared shadcn/ui primitives
 │       │   └── layout/              # Shared AppShell, navbar, sidebar, alerts, footer
 │       ├── features/
-│       │   ├── auth/                # Ishan: login, register, profile
-│       │   ├── reports/             # Ishan: report list, detail, lifecycle, history
+│       │   ├── auth/                # Ishan: identity, auth, profile
+│       │   ├── reports/             # Ishan: report lifecycle, detail, status history
 │       │   ├── reporting/           # Abhijeet: upload/capture, GPS hook, accuracy, pin confirm
 │       │   ├── detection/           # Ayushi: prediction cards, bbox overlay, model badge
 │       │   ├── map/                 # Ansh: MapLibre map, layers, GeoJSON, heatmap, segments
@@ -313,8 +313,8 @@ roadatlas/
         │   └── v1/
         │       └── router.py        # Central router aggregating module routers
         └── modules/
-            ├── auth_users/          # Ishan: authentication, users, roles, profiles
-            ├── reports/             # Ishan: report lifecycle, history, ownership, queries
+            ├── auth_users/          # Ishan: identity, auth, RBAC, profiles
+            ├── reports/             # Ishan: report lifecycle, history, ownership, persistence
             ├── reporting_media/     # Abhijeet: upload validation, OpenCV, EXIF/GPS parsing
             ├── ai_detection/        # Ayushi: model loader, inference service, prediction storage
             ├── geospatial/          # Ansh: PostGIS queries, GeoJSON, road matching, heatmaps
@@ -388,8 +388,8 @@ erDiagram
 
 | Prefix | Owning Module | Typical Responsibilities |
 | :--- | :--- | :--- |
-| `/api/v1/auth/*`, `/api/v1/users/*` | `auth_users` (Ishan) | Register, login, logout/refresh, current profile, user role info |
-| `/api/v1/reports/*` | `reports` (Ishan) + `reporting_media` (Abhijeet) | Create report + media upload, list/filter/detail, update status (authorized), delete own draft/report per policy, status history |
+| `/api/v1/auth/*`, `/api/v1/users/*` | `auth_users` (Ishan) | Registration, login, session/auth flows, access control, profile, user roles |
+| `/api/v1/reports/*` | `reports` (Ishan) + `reporting_media` (Abhijeet) | Create report + media upload, list/filter/detail, lifecycle status updates (authorized), deletion policy, status history |
 | `/api/v1/detections/*` (or `/reports/{id}/detections`) | `ai_detection` (Ayushi) | Trigger/retrieve predictions, model-version metadata, evaluation summary |
 | `/api/v1/geo/*` | `geospatial` (Ansh) | GeoJSON reports within bbox/radius, heatmap point data, road-segment lookup/matching |
 | `/api/v1/reports/{id}/validations`, `/api/v1/intelligence/*` | `crowd_intelligence` (Astha) | Cast/update validation vote, list duplicate candidates, flag suspicious reports, review queue |
@@ -404,7 +404,7 @@ erDiagram
 | Member | Primary Module | Core Scope | Planned Share |
 | :--- | :--- | :--- | :---: |
 | **Vinayak** | Road Intelligence Dashboard & Analytics | Dashboard, statistics, charts, severity distribution, historical trends, analytics APIs, and database aggregation. | ~16.7% |
-| **Ishan** | User & Report Management | Authentication, authorization, user profiles, report lifecycle, report history, ownership checks, and persistence. | ~16.7% |
+| **Ishan** | Core Platform Engineering & Report Lifecycle | Identity and authentication, access control, core application APIs, report lifecycle, data persistence, and user-facing report interfaces. | ~16.7% |
 | **Ayushi** | AI Damage Detection & Analysis | RDD2022 dataset preparation, computer-vision experiments, lightweight model evaluation, inference APIs, prediction storage, and detection-result UI. | ~16.7% |
 | **Ansh** | Geospatial Mapping & Road Networks | MapLibre integration, interactive maps, PostGIS spatial queries, road-segment association, GeoJSON, markers, and heatmaps. | ~16.7% |
 | **Astha** | Crowd Intelligence & Validation | Community validation, potential duplicate detection, suspicious-report flags, validation records, and report reliability. | ~16.7% |
@@ -465,7 +465,7 @@ All eight phases track the progression of the **entire RoadAtlas product**. Phas
   - Draft initial OpenAPI contract outline and ER diagram reviewed by all six members.
   - Agree on design tokens, typography, color/severity palette conventions (accessible contrast), and naming rules (`[lon, lat]` GeoJSON order, snake_case backend / camelCase or consistent JSON contract).
 - **Relevant Member Involvement:**
-  - **Ishan:** Lead repo setup, `main`/`develop` protection rules, backend entrypoint skeleton, draft auth/report contracts.
+  - **Ishan:** Lead repo setup, `main`/`develop` protection rules, central application architecture and shared backend foundation, and initial identity/report API contracts.
   - **Vinayak:** Draft analytics KPI/chart requirements, dashboard wireframe, shared frontend layout/theme tokens with the team.
   - **Ayushi:** Set up `ml/` folder structure, document RDD2022 download/licensing instructions, draft detection schema and evaluation metrics plan.
   - **Ansh:** Draft geospatial GeoJSON contract (`[lon, lat]`), investigate candidate road-network datasets, outline MapLibre base layout and PostGIS needs.
@@ -502,7 +502,7 @@ All eight phases track the progression of the **entire RoadAtlas product**. Phas
   - Set up `Pytest` (with transactional/isolated PostGIS test DB fixtures), `Vitest` (with React Testing Library setup), linting/formatting tools, and GitHub Actions CI workflow running lint, tests, frontend build, and Alembic single-head check.
   - Prepare a **clearly labeled** optional dev seed script (flagged as `seeded_demo`, never mixed silently with real user data).
 - **Relevant Member Involvement:**
-  - **Ishan:** Lead SQLAlchemy `users`/`road_reports`/`report_status_history` models, auth utilities, base exception handling, and migration review.
+  - **Ishan:** Lead identity/access-control foundations, core `users`/`road_reports`/`report_status_history` data models, report persistence, base exception handling, and migration integrity.
   - **Abhijeet:** Define `report_images` model, storage adapter interface, file-type/size config, and upload-validation helper utilities.
   - **Ayushi:** Define `ai_model_versions`/`ai_predictions` models and schemas, verify `ml/` Python environment for PyTorch/OpenCV/NumPy/Pandas.
   - **Ansh:** Verify PostGIS extension enablement, spatial column types (`EPSG:4326`), GiST indexes, `road_segments` model, and GeoJSON Pydantic schemas.
@@ -541,7 +541,7 @@ All eight phases track the progression of the **entire RoadAtlas product**. Phas
   - Implement report list, filter, detail, lifecycle transition, history timeline, and owner-scoped edit/delete rules with strict server-side authorization checks.
   - Render clear UI states across all flows (loading, empty, permission denied, upload rejected, offline/API error).
 - **Relevant Member Involvement:**
-  - **Ishan:** Complete auth/profile APIs & UI, `reports` CRUD/lifecycle/history endpoints, ownership checks, report list & detail pages.
+  - **Ishan:** Complete secure application workflows (auth/profile APIs & UI), report lifecycle management, ownership enforcement, status history, and report list/detail interfaces.
   - **Abhijeet:** Complete reporting wizard UI, image capture/upload, browser geolocation hook, GPS accuracy indicator, EXIF GPS extraction & fallback handling, media preprocessing/storage integration.
   - **Ansh:** Provide a lightweight reusable pin-picker map component (initial MapLibre setup) so Abhijeet's location-confirmation step uses the shared mapping stack—not a throwaway picker!
   - **Ayushi:** Begin offline RDD2022 dataset inspection, preprocessing scripts, class-distribution EDA, and baseline model selection benchmarks (in `ml/`, overlapping into Phase 4).
@@ -859,7 +859,7 @@ flowchart LR
 | `main` | Stable, reviewed release snapshots (e.g., `v1.0.0` at Phase 8, optional release tags). | **No direct pushes.** No direct feature development. Merge only via PR from `develop` (or approved hotfix) with green CI and team sign-off. |
 | `develop` | Shared active integration branch representing the current combined product. | **No direct pushes** for feature work. All feature branches PR into `develop` with passing CI and peer review. |
 | `feature/vinayak-analytics` | Vinayak's active module work (may use short-lived sub-branches merged via PR if preferred). | Sync regularly with `develop`; PR back into `develop` per completed capability. |
-| `feature/ishan-user-reports` | Ishan's active module work. | Sync regularly with `develop`; PR back into `develop` per completed capability. |
+| `feature/ishan-user-reports` | Ishan's active Core Platform Engineering & Report Lifecycle module work. | Sync regularly with `develop`; PR back into `develop` per completed capability. |
 | `feature/ayushi-ai-detection` | Ayushi's active module work. | Sync regularly with `develop`; large raw datasets/weights never committed. |
 | `feature/ansh-geospatial` | Ansh's active module work. | Sync regularly with `develop`; coordinate PostGIS/road-segment changes. |
 | `feature/astha-crowd-intelligence` | Astha's active module work. | Sync regularly with `develop`; coordinate schema/status changes. |
@@ -1005,9 +1005,9 @@ Progress is tracked strictly through **completed, tested, and integrated capabil
 | **P1** | Draft API contract, ER diagram & ADR stubs | Shared (all 6) | Reviewed PR in `docs/` | `Not Started` |
 | **P2** | Docker Compose stack (PostGIS + backend + frontend) | Shared (Ishan/Ansh/Abhijeet) | Clean `docker compose up` + `/health/ready` | `Not Started` |
 | **P2** | Initial SQLAlchemy models & linear Alembic migration | Shared (Ishan migration lead) | Clean `alembic upgrade head` log + single-head check | `Not Started` |
-| **P2** | Auth foundation, error envelope, storage adapter & shared TS types | Ishan / Abhijeet / Vinayak | Passing `Pytest` + `Vitest` CI run | `Not Started` |
+| **P2** | Identity/access-control foundation, error envelope, storage adapter & shared TS types | Ishan / Abhijeet / Vinayak | Passing `Pytest` + `Vitest` CI run | `Not Started` |
 | **P2** | GitHub Actions CI (`lint`, `Pytest`, `Vitest`, build, migrations) | Shared (Vinayak/Ishan coord.) | Green CI link on PR to `develop` | `Not Started` |
-| **P3** | Register, login, profile, ownership & report lifecycle/history | Ishan | API `403`/CRUD tests + UI flow | `Not Started` |
+| **P3** | Identity, profile, ownership & report lifecycle/history | Ishan | API `403`/lifecycle tests + UI flow | `Not Started` |
 | **P3** | Image upload, OpenCV/MIME validation, EXIF & GPS capture + pin confirm | Abhijeet (+ Ansh pin widget) | Upload rejection/EXIF tests + mobile/desktop demo | `Not Started` |
 | **P3** | End-to-end report persistence & retrieval | Ishan + Abhijeet | Reload persists image & PostGIS `Point` | `Not Started` |
 | **P4** | RDD2022 preprocessing & evaluated lightweight CV baseline | Ayushi | Reproducible script + metrics table in `ml/experiments/` | `Not Started` |
@@ -1074,7 +1074,7 @@ RoadAtlas is ready for final university submission (`v1.0.0`) when **all** of th
 An indicative **15–18 minute** final evaluation walkthrough involving all six team members:
 
 1. **Introduction & Architecture (2 min — Team / Ishan):** Problem statement, RoadAtlas vision, modular monolith diagram, single-DB PostGIS architecture, and explicit decision-support disclaimer.
-2. **Citizen Reporting & Auth (3 min — Ishan & Abhijeet):** Register/login as a citizen; capture/upload a fresh road photograph; demonstrate validation (briefly show an invalid file rejection if helpful); inspect GPS accuracy/EXIF status; confirm/adjust pin on the map; submit and reload to prove persistence and status history.
+2. **Core Platform & Citizen Reporting (3 min — Ishan & Abhijeet):** Register/login as a citizen; capture/upload a fresh road photograph; demonstrate validation (briefly show an invalid file rejection if helpful); inspect GPS accuracy/EXIF status; confirm/adjust pin on the map; submit and reload to prove persistence and status history.
 3. **AI Damage Detection (2–3 min — Ayushi):** Open the submitted report detail; display stored prediction, bounding box/class, confidence, model version, and runtime (PyTorch/ONNX); summarize reproducible RDD2022 metrics and failure cases; reiterate why AI confidence ≠ reliability and why depth is not claimed.
 4. **Geospatial Map & Road Networks (2–3 min — Ansh):** View the new report on MapLibre; demonstrate interactive filters, bounding-box/radius querying, heatmap layer, and road-segment association (explicitly distinguishing matched vs unmatched segments if any).
 5. **Crowd Intelligence & Validation (2–3 min — Astha):** Switch to a second user account; submit a validation (`confirm` or `dispute`); demonstrate a nearby *potential duplicate candidate* and explain multi-signal review vs proximity-only deletion; show moderator review queue for suspicious flags.
